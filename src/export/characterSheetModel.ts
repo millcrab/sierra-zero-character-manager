@@ -6,6 +6,7 @@ import { availableXp, defenses, derivedCharacteristics, skillPool, skillRank, ta
 import type { Character } from "../types";
 
 const find = <T extends { id: string }>(records: T[], id: string) => records.find((record) => record.id === id)!;
+const characteristicName = (id: string) => `${id.slice(0, 1).toUpperCase()}${id.slice(1)}`;
 
 export interface CharacterSheetModel {
   name: string;
@@ -79,7 +80,11 @@ export function createCharacterSheetModel(character: Character): CharacterSheetM
     })),
     talents: Object.entries(ranks).map(([id, rank]) => {
       const talent = find(talents, id);
-      return { name: talent.name, rank, activation: talent.activation, rules: talent.rules };
+      const dedicationChoices = id === "dedication"
+        ? Object.values(character.build.purchases.dedicationChoices ?? {}).filter((choice): choice is NonNullable<typeof choice> => Boolean(choice)).map(characteristicName)
+        : [];
+      const name = dedicationChoices.length ? `${talent.name} — ${dedicationChoices.join(", ")}` : talent.name;
+      return { name, rank, activation: talent.activation, rules: talent.rules };
     }).sort((left, right) => left.name.localeCompare(right.name)),
     specializations: character.build.specializationIds.map((id) => {
       const specialization = find(specializations, id);
@@ -87,7 +92,9 @@ export function createCharacterSheetModel(character: Character): CharacterSheetM
         name: specialization.name,
         nodes: specialization.nodes.map((node) => ({
           id: node.id,
-          name: find(talents, node.talentId).name,
+          name: node.talentId === "dedication" && character.build.purchases.dedicationChoices?.[node.id]
+            ? `Dedication — ${characteristicName(character.build.purchases.dedicationChoices[node.id]!)}`
+            : find(talents, node.talentId).name,
           row: node.row,
           column: node.column,
           cost: node.cost,

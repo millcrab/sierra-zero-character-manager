@@ -22,6 +22,7 @@ export function serializeBackup(characters: Character[]): string {
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const characteristicIds = new Set(["brawn", "agility", "intellect", "cunning", "willpower", "presence"]);
 
 export function validateCharacter(value: unknown): string[] {
   if (!isRecord(value)) return ["Character entry is not an object."];
@@ -41,6 +42,15 @@ export function validateCharacter(value: unknown): string[] {
   const validNodes = new Set(specializations.filter((record) => specializationIds.includes(record.id)).flatMap((record) => record.nodes.map((node) => node.id)));
   const nodeIds = Array.isArray(purchases.talentNodeIds) ? purchases.talentNodeIds : [];
   for (const id of nodeIds) if (!validNodes.has(String(id))) errors.push(`Unknown talent node: ${String(id)}.`);
+  const dedicationChoices = isRecord(purchases.dedicationChoices) ? purchases.dedicationChoices : {};
+  const dedicationNodes = new Set(specializations.filter((record) => specializationIds.includes(record.id)).flatMap((record) => record.nodes.filter((node) => node.talentId === "dedication").map((node) => node.id)));
+  const chosenCharacteristics: string[] = [];
+  for (const [nodeId, characteristic] of Object.entries(dedicationChoices)) {
+    if (!nodeIds.includes(nodeId) || !dedicationNodes.has(nodeId)) errors.push(`Invalid Dedication node: ${nodeId}.`);
+    if (typeof characteristic !== "string" || !characteristicIds.has(characteristic)) errors.push(`Invalid Dedication characteristic: ${String(characteristic)}.`);
+    else chosenCharacteristics.push(characteristic);
+  }
+  if (new Set(chosenCharacteristics).size !== chosenCharacteristics.length) errors.push("Dedication choices must use different characteristics.");
   const inventory = Array.isArray(value.inventory) ? value.inventory : [];
   for (const instance of inventory) if (!isRecord(instance) || !items.some((record) => record.id === instance.itemId)) errors.push(`Unknown inventory item: ${isRecord(instance) ? String(instance.itemId) : "invalid entry"}.`);
   const injuries = Array.isArray(value.criticalInjuries) ? value.criticalInjuries : [];

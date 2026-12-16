@@ -67,4 +67,23 @@ describe("character backup transfer", () => {
     const restored = parseBackup(serializeBackup([character]));
     expect(restored[0].profile.archetypeAbilityChoices).toEqual({});
   });
+
+  it("adds Dedication-choice storage to older characters", () => {
+    const character = createCharacterDraft();
+    delete (character.build.purchases as Partial<typeof character.build.purchases>).dedicationChoices;
+    const restored = parseBackup(serializeBackup([character]));
+    expect(restored[0].build.purchases.dedicationChoices).toEqual({});
+  });
+
+  it("round-trips a valid Dedication choice and rejects duplicate characteristic choices", () => {
+    const character = createCharacterDraft();
+    character.build.purchases.talentNodeIds = ["sf-5-3"];
+    character.build.purchases.dedicationChoices = { "sf-5-3": "brawn" };
+    expect(parseBackup(serializeBackup([character]))[0].build.purchases.dedicationChoices).toEqual({ "sf-5-3": "brawn" });
+
+    character.build.specializationIds.push("bodyguard");
+    character.build.purchases.talentNodeIds.push("bodyguard-5-3");
+    character.build.purchases.dedicationChoices["bodyguard-5-3"] = "brawn";
+    expect(() => parseBackup(serializeBackup([character]))).toThrow(/different characteristics/);
+  });
 });

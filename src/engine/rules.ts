@@ -21,13 +21,72 @@ export const getArchetype = (id: string) => byId(archetypes, id);
 export const getCareer = (id: string) => byId(careers, id);
 export const getSpecialization = (id: string) => byId(specializations, id);
 
+export const characteristicKeys: CharacteristicKey[] = ["brawn", "agility", "intellect", "cunning", "willpower", "presence"];
+
+function purchasedDedicationNodes(character: Character): Set<string> {
+  const purchased = new Set(character.build.purchases.talentNodeIds);
+  return new Set(character.build.specializationIds.flatMap((specializationId) =>
+    getSpecialization(specializationId).nodes
+      .filter((node) => purchased.has(node.id) && node.talentId === "dedication")
+      .map((node) => node.id)
+  ));
+}
+
 export function derivedCharacteristics(character: Character): Characteristics {
   const archetype = getArchetype(character.build.archetypeId);
   const result = { ...archetype.baseCharacteristics };
   for (const [key, increases] of Object.entries(character.build.purchases.characteristicRanks)) {
     result[key as CharacteristicKey] += increases ?? 0;
   }
+  const dedicationNodes = purchasedDedicationNodes(character);
+  const used = new Set<CharacteristicKey>();
+  for (const nodeId of character.build.purchases.talentNodeIds) {
+    if (!dedicationNodes.has(nodeId)) continue;
+    const choice = character.build.purchases.dedicationChoices?.[nodeId];
+    if (!choice || used.has(choice) || result[choice] >= 5) continue;
+    result[choice] += 1;
+    used.add(choice);
+  }
   return result;
+}
+
+export function availableDedicationCharacteristics(character: Character, nodeId?: string): CharacteristicKey[] {
+  const existingChoice = nodeId ? character.build.purchases.dedicationChoices?.[nodeId] : undefined;
+  const used = new Set(Object.entries(character.build.purchases.dedicationChoices ?? {})
+    .filter(([id]) => id !== nodeId && character.build.purchases.talentNodeIds.includes(id))
+    .map(([, choice]) => choice)
+    .filter((choice): choice is CharacteristicKey => characteristicKeys.includes(choice as CharacteristicKey)));
+  const values = derivedCharacteristics(character);
+  return characteristicKeys.filter((key) => {
+    if (used.has(key)) return false;
+    const valueWithoutThisChoice = key === existingChoice ? values[key] - 1 : values[key];
+    return valueWithoutThisChoice < 5;
+  });
+}
+
+export function setTalentNodePurchases(
+  character: Character,
+  nodeIds: string[],
+  dedicationAssignment?: { nodeId: string; characteristic: CharacteristicKey }
+): Character {
+  const uniqueNodeIds = [...new Set(nodeIds)];
+  const validOwnedNodes = new Map(character.build.specializationIds.flatMap((specializationId) =>
+    getSpecialization(specializationId).nodes.map((node) => [node.id, node] as const)
+  ));
+  if (!uniqueNodeIds.every((id) => validOwnedNodes.has(id))) throw new Error("Unknown talent node purchase");
+  const nextChoices = Object.fromEntries(Object.entries(character.build.purchases.dedicationChoices ?? {})
+    .filter(([id]) => uniqueNodeIds.includes(id) && validOwnedNodes.get(id)?.talentId === "dedication")) as Partial<Record<string, CharacteristicKey>>;
+  if (dedicationAssignment) {
+    const node = validOwnedNodes.get(dedicationAssignment.nodeId);
+    if (!node || node.talentId !== "dedication" || !uniqueNodeIds.includes(node.id)) throw new Error("Dedication must belong to a purchased Dedication node");
+    if (!availableDedicationCharacteristics(character, node.id).includes(dedicationAssignment.characteristic)) throw new Error("That characteristic is not available for Dedication");
+    nextChoices[node.id] = dedicationAssignment.characteristic;
+  }
+  const selected = Object.values(nextChoices);
+  if (new Set(selected).size !== selected.length) throw new Error("Each Dedication must improve a different characteristic");
+  character.build.purchases.talentNodeIds = uniqueNodeIds;
+  character.build.purchases.dedicationChoices = nextChoices;
+  return character;
 }
 
 export function careerSkillIds(character: Character): Set<string> {
@@ -494,6 +553,7 @@ export function createCharacterDraft(
         characteristicRanks: {},
         skillRanks: {},
         talentNodeIds: [],
+        dedicationChoices: {},
         specializationIds: []
       }
     },

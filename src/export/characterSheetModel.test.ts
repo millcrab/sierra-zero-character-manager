@@ -32,4 +32,14 @@ describe("character sheet model", () => {
       { label: "Claim", value: "Authority - Leadership" }
     ]);
   });
+
+  it("shows Dedication assignments in the printable talent tree", () => {
+    const character = createCharacterDraft();
+    character.build.purchases.talentNodeIds = ["sf-5-3"];
+    character.build.purchases.dedicationChoices = { "sf-5-3": "presence" };
+    const sheet = createCharacterSheetModel(character);
+    expect(sheet.characteristics.find((record) => record.name === "presence")?.value).toBe(3);
+    expect(sheet.specializations[0].nodes.find((node) => node.id === "sf-5-3")?.name).toBe("Dedication — Presence");
+    expect(sheet.talents.find((talent) => talent.name.startsWith("Dedication"))?.name).toBe("Dedication — Presence");
+  });
 });

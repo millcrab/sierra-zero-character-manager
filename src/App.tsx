@@ -32,6 +32,7 @@ import {
   sellInventory,
   setExtraManeuver,
   setItemEquipped,
+  setTalentNodePurchases,
   skillPool,
   skillRank,
   specializationAcquisitionCost,
@@ -311,6 +312,7 @@ function CreationView({ character, onUpdate, onComplete }: { character: Characte
     draft.build.purchases.characteristicRanks = {};
     draft.build.purchases.skillRanks = {};
     draft.build.purchases.talentNodeIds = [];
+    draft.build.purchases.dedicationChoices = {};
     draft.build.startingSkillSelections.archetypeSkillIds = [];
     draft.build.startingSkillSelections.archetypeSkillGroups = {};
     draft.profile.archetypeAbilityChoices = {};
@@ -321,6 +323,7 @@ function CreationView({ character, onUpdate, onComplete }: { character: Characte
     draft.build.careerId = id;
     draft.build.specializationIds = [nextCareer.specializationIds[0]];
     draft.build.purchases.talentNodeIds = [];
+    draft.build.purchases.dedicationChoices = {};
     draft.build.purchases.skillRanks = {};
     draft.build.purchases.specializationIds = [];
     draft.build.startingSkillSelections.careerSkillIds = [];
@@ -330,6 +333,7 @@ function CreationView({ character, onUpdate, onComplete }: { character: Characte
   const chooseSpecialization = (id: string) => onUpdate((draft) => {
     draft.build.specializationIds = [id];
     draft.build.purchases.talentNodeIds = [];
+    draft.build.purchases.dedicationChoices = {};
     draft.build.purchases.skillRanks = {};
     draft.build.startingSkillSelections.specializationSkillIds = [];
     return applyStartingSkillSelections(draft, draft.build.startingSkillSelections);
@@ -366,7 +370,7 @@ function StartingXpPanel({ character, onUpdate }: { character: Character; onUpda
     }
     return draft;
   });
-  return <section className="content-stack nested-stack"><div className="section-heading"><div><p className="eyebrow">Starting XP</p><h2>Shape the agent</h2></div><strong>{availableXp(character)} XP available</strong></div><section className="paper-panel"><p className="eyebrow">Starting benefit</p><h2>Favor or additional experience</h2><p className="instruction">Choose one. This selection is part of the character record and may be changed while the draft can still afford the switch.</p><div className="starting-benefit-options"><label className={character.resources.startingBenefit === "favor" ? "selected" : ""}><input type="radio" name="starting-benefit" checked={character.resources.startingBenefit === "favor"} disabled={cannotReturnBonusXp} onChange={() => chooseBenefit("favor")} /><span><strong>10 starting Favor</strong><small>Begin with Bureau support and the normal archetype XP.</small></span></label><label className={character.resources.startingBenefit === "xp" ? "selected" : ""}><input type="radio" name="starting-benefit" checked={character.resources.startingBenefit === "xp"} disabled={favorWasSpent} onChange={() => chooseBenefit("xp")} /><span><strong>10 additional starting XP</strong><small>Begin with 0 Favor and add 10 XP to the archetype's allowance.</small></span></label></div>{favorWasSpent && character.resources.startingBenefit === "favor" && <p className="field-note">The XP option is locked because starting Favor has already been spent on equipment.</p>}{cannotReturnBonusXp && <p className="field-note">Refund at least 10 XP of purchases before switching back to starting Favor.</p>}</section><CharacteristicPurchasePanel character={character} onUpdate={onUpdate} /><SkillAdvancementPanel character={character} onUpdate={onUpdate} creation /><section><h2>{specialization.name}</h2><TalentTree specialization={specialization} purchasedIds={character.build.purchases.talentNodeIds} availableXp={availableXp(character)} interactive onChange={(ids) => onUpdate((draft) => { draft.build.purchases.talentNodeIds = ids; return draft; })} /></section></section>;
+  return <section className="content-stack nested-stack"><div className="section-heading"><div><p className="eyebrow">Starting XP</p><h2>Shape the agent</h2></div><strong>{availableXp(character)} XP available</strong></div><section className="paper-panel"><p className="eyebrow">Starting benefit</p><h2>Favor or additional experience</h2><p className="instruction">Choose one. This selection is part of the character record and may be changed while the draft can still afford the switch.</p><div className="starting-benefit-options"><label className={character.resources.startingBenefit === "favor" ? "selected" : ""}><input type="radio" name="starting-benefit" checked={character.resources.startingBenefit === "favor"} disabled={cannotReturnBonusXp} onChange={() => chooseBenefit("favor")} /><span><strong>10 starting Favor</strong><small>Begin with Bureau support and the normal archetype XP.</small></span></label><label className={character.resources.startingBenefit === "xp" ? "selected" : ""}><input type="radio" name="starting-benefit" checked={character.resources.startingBenefit === "xp"} disabled={favorWasSpent} onChange={() => chooseBenefit("xp")} /><span><strong>10 additional starting XP</strong><small>Begin with 0 Favor and add 10 XP to the archetype's allowance.</small></span></label></div>{favorWasSpent && character.resources.startingBenefit === "favor" && <p className="field-note">The XP option is locked because starting Favor has already been spent on equipment.</p>}{cannotReturnBonusXp && <p className="field-note">Refund at least 10 XP of purchases before switching back to starting Favor.</p>}</section><CharacteristicPurchasePanel character={character} onUpdate={onUpdate} /><SkillAdvancementPanel character={character} onUpdate={onUpdate} creation /><section><h2>{specialization.name}</h2><TalentTree specialization={specialization} purchasedIds={character.build.purchases.talentNodeIds} availableXp={availableXp(character)} interactive character={character} onChange={(ids, assignment) => onUpdate((draft) => setTalentNodePurchases(draft, ids, assignment))} /></section></section>;
 }
 
 function CharacteristicPurchasePanel({ character, onUpdate }: { character: Character; onUpdate: CharacterUpdater }) {
@@ -543,7 +547,7 @@ function SkillsReference({ character }: { character: Character }) {
 }
 
 function SpecReference({ character }: { character: Character }) {
-  return <section className="content-stack"><div><p className="file-code">PLAY / SPECIALIZATIONS</p><h2>Owned trees</h2></div>{character.build.specializationIds.map((id) => { const specialization = findSpecialization(id); const nodeIds = new Set(specialization.nodes.map((node) => node.id)); return <section key={id}><h2>{specialization.name}</h2><TalentTree specialization={specialization} purchasedIds={character.build.purchases.talentNodeIds.filter((nodeId) => nodeIds.has(nodeId))} availableXp={0} interactive={false} onChange={() => undefined} /></section>; })}<TalentReferenceList character={character} title="All owned talents" /></section>;
+  return <section className="content-stack"><div><p className="file-code">PLAY / SPECIALIZATIONS</p><h2>Owned trees</h2></div>{character.build.specializationIds.map((id) => { const specialization = findSpecialization(id); const nodeIds = new Set(specialization.nodes.map((node) => node.id)); return <section key={id}><h2>{specialization.name}</h2><TalentTree specialization={specialization} purchasedIds={character.build.purchases.talentNodeIds.filter((nodeId) => nodeIds.has(nodeId))} availableXp={0} interactive={false} character={character} onChange={() => undefined} /></section>; })}<TalentReferenceList character={character} title="All owned talents" /></section>;
 }
 
 function SkillRow({ character, skillId }: { character: Character; skillId: string }) {
@@ -627,7 +631,7 @@ function SpecializationAdvancement({ character, onUpdate }: { character: Charact
   useEffect(() => { if (!available.some((record) => record.id === newSpecId)) setNewSpecId(available[0]?.id ?? ""); }, [available, newSpecId]);
   const candidate = available.find((record) => record.id === newSpecId);
   const cost = candidate ? specializationAcquisitionCost(character.build.specializationIds.length, candidate.careerId === null || candidate.careerId === character.build.careerId) : 0;
-  return <section className="content-stack"><section className="paper-panel"><div className="section-heading"><div><p className="file-code">ADVANCE / SPECIALIZATIONS</p><h2>Acquire specialization</h2></div><strong>{availableXp(character)} XP available</strong></div>{candidate && <><select value={newSpecId} onChange={(event) => setNewSpecId(event.target.value)}>{available.map((record) => <option key={record.id} value={record.id}>{record.name}{record.careerId === null ? " — Universal" : record.careerId === character.build.careerId ? " — Career" : " — Out of career"}</option>)}</select><button className="primary" disabled={availableXp(character) < cost} onClick={() => onUpdate((draft) => { draft.build.specializationIds.push(candidate.id); draft.build.purchases.specializationIds.push(candidate.id); return draft; })}>Acquire for {cost} XP</button></>}</section>{character.build.specializationIds.map((id) => { const specialization = findSpecialization(id); const nodeIds = new Set(specialization.nodes.map((node) => node.id)); const purchased = character.build.purchases.talentNodeIds.filter((nodeId) => nodeIds.has(nodeId)); return <section key={id}><div className="section-heading"><div><p className="eyebrow">Owned specialization</p><h2>{specialization.name}</h2></div><strong>{availableXp(character)} XP available</strong></div><TalentTree specialization={specialization} purchasedIds={purchased} availableXp={availableXp(character)} interactive onChange={(ids) => onUpdate((draft) => { const otherNodeIds = draft.build.purchases.talentNodeIds.filter((nodeId) => !nodeIds.has(nodeId)); draft.build.purchases.talentNodeIds = [...otherNodeIds, ...ids]; return draft; })} /></section>; })}</section>;
+  return <section className="content-stack"><section className="paper-panel"><div className="section-heading"><div><p className="file-code">ADVANCE / SPECIALIZATIONS</p><h2>Acquire specialization</h2></div><strong>{availableXp(character)} XP available</strong></div>{candidate && <><select value={newSpecId} onChange={(event) => setNewSpecId(event.target.value)}>{available.map((record) => <option key={record.id} value={record.id}>{record.name}{record.careerId === null ? " — Universal" : record.careerId === character.build.careerId ? " — Career" : " — Out of career"}</option>)}</select><button className="primary" disabled={availableXp(character) < cost} onClick={() => onUpdate((draft) => { draft.build.specializationIds.push(candidate.id); draft.build.purchases.specializationIds.push(candidate.id); return draft; })}>Acquire for {cost} XP</button></>}</section>{character.build.specializationIds.map((id) => { const specialization = findSpecialization(id); const nodeIds = new Set(specialization.nodes.map((node) => node.id)); const purchased = character.build.purchases.talentNodeIds.filter((nodeId) => nodeIds.has(nodeId)); return <section key={id}><div className="section-heading"><div><p className="eyebrow">Owned specialization</p><h2>{specialization.name}</h2></div><strong>{availableXp(character)} XP available</strong></div><TalentTree specialization={specialization} purchasedIds={purchased} availableXp={availableXp(character)} interactive character={character} onChange={(ids, assignment) => onUpdate((draft) => { const otherNodeIds = draft.build.purchases.talentNodeIds.filter((nodeId) => !nodeIds.has(nodeId)); return setTalentNodePurchases(draft, [...otherNodeIds, ...ids], assignment); })} /></section>; })}</section>;
 }
 
 function SessionUpdatePanel({ character, onApply }: { character: Character; onApply: (xpChange: number, favorRoll: number | null) => void }) {

@@ -271,6 +271,7 @@ h3 { margin-bottom: 8px; }
 .modification-dialog { width: min(100%, 620px); max-height: min(84vh, 760px); overflow-y: auto; padding: 20px; background: var(--paper); border: 2px solid var(--charcoal); box-shadow: 8px 8px 0 var(--deep-red); }
 .talent-dialog, .confirmation-dialog { width: min(100%, 560px); max-height: min(84vh, 720px); overflow-y: auto; padding: 20px; background: var(--paper); border: 2px solid var(--charcoal); box-shadow: 8px 8px 0 var(--deep-red); }
 .talent-dialog > p { line-height: 1.55; }
+.dedication-choice { margin: 1rem 0; }
 .symbol-spend-button { flex: none; }
 .symbol-spend-dialog { width: min(100%, 820px); max-height: min(90vh, 840px); overflow-y: auto; padding: 18px; background: var(--paper); border: 2px solid var(--charcoal); box-shadow: 8px 8px 0 var(--deep-red); }
 .symbol-spend-dialog h2 { margin-bottom: 0; }

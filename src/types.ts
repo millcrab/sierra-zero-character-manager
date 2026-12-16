@@ -146,6 +146,7 @@ export interface PurchaseLedger {
   characteristicRanks: Partial<Record<CharacteristicKey, number>>;
   skillRanks: Record<string, number>;
   talentNodeIds: string[];
+  dedicationChoices: Partial<Record<string, CharacteristicKey>>;
   specializationIds: string[];
 }
 

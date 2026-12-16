@@ -36,6 +36,7 @@ export function normalizeCharacter(character: Character): Character {
     specializationSkillIds: []
   };
   character.build.startingSkillSelections.archetypeSkillGroups ??= {};
+  character.build.purchases.dedicationChoices ??= {};
   character.resources.money ??= 500;
   character.resources.performance ??= 0;
   character.resources.startingBenefit ??= character.resources.bonusStartingXp >= 10 ? "xp" : "favor";
